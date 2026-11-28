@@ -182,4 +182,41 @@ all	Company-wide (all) only
 
 We will also exclude superseded documents from normal searches, so the old Leave Policy v1.0 cannot accidentally be treated as current policy.
 
+=========================================================================
 
+Step 5: Reranking
+
+The retriever finds potentially relevant chunks using meaning. The reranker takes those results and checks whether their actual words also match the question.
+
+For example, for the question "How do I apply for leave?", a result containing "leave requests", "HR portal" and "submit" should rank higher than an unrelated section about resignation.
+
+We'll use a simple hybrid score:
+- 70% semantic similarity
+- 30% keyword overlap
+This is a lightweight reranking approach that doesn't require another AI model or additional API cost.
+
+
+=========================================================================
+
+Retrieval pipeline — completed
+1. Document ingestion
+   12 Markdown files → 268 sections
+
+2. Chunking
+   268 sections → 323 chunks
+
+3. Embedding
+   323 vectors, each with 768 dimensions
+
+4. Access control
+   Filters by authenticated team and current document status
+
+5. Semantic retrieval
+   Finds the five most similar accessible chunks
+
+6. Reranking
+   Combines semantic similarity and keyword overlap
+
+Retrieval foundation complete
+
+=========================================================================
