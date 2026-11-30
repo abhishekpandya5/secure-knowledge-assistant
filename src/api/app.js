@@ -1,14 +1,13 @@
-
 require("dotenv").config();
 
 const express = require("express");
-const { authenticateApiKey } = require("./middleware/auth.middleware");
+const askRoutes = require("./routes/ask.routes");
 
 const app = express();
 
 app.use(express.json());
 
-// Simple health check (does not require authentication)
+// Health check
 app.get("/health", (req, res) => {
   res.json({
     status: "healthy",
@@ -16,13 +15,8 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Temporary protected route to verify authentication
-app.get("/test-auth", authenticateApiKey, (req, res) => {
-  res.json({
-    message: "Authentication successful.",
-    team: req.user.team
-  });
-});
+// AI question-answering endpoint
+app.use("/ask", askRoutes);
 
 const PORT = process.env.PORT || 3000;
 
