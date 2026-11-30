@@ -220,3 +220,9 @@ Retrieval pipeline — completed
 Retrieval foundation complete
 
 =========================================================================
+
+Next: MCP server and its three tools
+We'll now implement the MCP layer:
+1. search_knowledge — search relevant, accessible document chunks.
+2. get_document_section — retrieve a particular section while enforcing team access.
+3. list_sources — list only sources the authenticated team is allowed to see.
