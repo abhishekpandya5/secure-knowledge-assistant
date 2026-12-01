@@ -1,11 +1,6 @@
+const { searchSimilarChunks } = require("../../retrieval/retriever");
 
-const {
-  searchSimilarChunks
-} = require("../../retrieval/retriever");
-
-const {
-  rerankResults
-} = require("../../retrieval/reranker");
+const { rerankResults } = require("../../retrieval/reranker");
 
 /**
  * Searches company knowledge using the authenticated user's permissions.
@@ -13,11 +8,7 @@ const {
  * query: The user's search question.
  * authenticatedTeam: Supplied by the trusted server, never by the user.
  */
-async function searchKnowledge({
-  query,
-  authenticatedTeam,
-  limit = 5
-}) {
+async function searchKnowledge({ query, authenticatedTeam, limit = 5 }) {
   if (!query || !query.trim()) {
     throw new Error("Search query cannot be empty.");
   }
@@ -26,17 +17,14 @@ async function searchKnowledge({
     throw new Error("Limit must be between 1 and 10.");
   }
 
-  // Retrieve only documents the authenticated team can access.
-  const candidates = await searchSimilarChunks(
-    query,
-    authenticatedTeam,
-    5
-  );
+  // Retrieve a larger candidate pool.
+  // Access control is still applied inside searchSimilarChunks.
+  const candidates = await searchSimilarChunks(query, authenticatedTeam, 20);
 
-  // Improve the ordering using semantic and keyword relevance.
+  // Rerank all candidates using semantic and keyword relevance.
   const rerankedResults = rerankResults(query, candidates);
 
-  // Return useful document information, not embedding vectors.
+  // Return only the requested number of results.
   return {
     query,
     results: rerankedResults.slice(0, limit).map((result) => ({

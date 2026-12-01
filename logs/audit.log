@@ -14,3 +14,15 @@
 {"timestamp":"2026-11-30T17:58:08.810Z","team":"finance","tool":"ask","query":"What rights does an employee have during the disciplinary process according to the Employee Handbook?","outcome":"success"}
 {"timestamp":"2026-11-30T17:59:49.977Z","team":"finance","tool":"ask","query":"What are the stages of the disciplinary process?","outcome":"success"}
 {"timestamp":"2026-11-30T18:00:26.378Z","team":"finance","tool":"ask","query":"What rights does an employee have during the disciplinary process according to the Employee Handbook?","outcome":"success"}
+{"timestamp":"2026-12-01T04:50:48.131Z","team":"finance","tool":"ask","query":"What are the salary bands for employees?","outcome":"success"}
+{"timestamp":"2026-12-01T05:21:45.723Z","team":"hr","tool":"ask","query":"How many days of annual leave can employees carry forward under the current leave policy?","outcome":"success"}
+{"timestamp":"2026-12-01T05:23:04.802Z","team":"hr","tool":"ask","query":"According to the old Leave Policy version 1.0, how many annual leave days could employees carry forward?","outcome":"success"}
+{"timestamp":"2026-12-01T05:24:48.920Z","team":"hr","tool":"ask","query":"According to the old Leave Policy version 1.0, how many annual leave days could employees carry forward?","outcome":"success"}
+{"timestamp":"2026-12-01T05:25:53.334Z","team":"all","tool":"ask","query":"What are the office holidays listed for 2026?","outcome":"success"}
+{"timestamp":"2026-12-01T07:11:40.058Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T07:11:58.479Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T07:12:02.114Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T09:18:31.170Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T09:18:38.825Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T09:19:25.116Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}
+{"timestamp":"2026-12-01T09:46:45.673Z","team":"all","tool":"ask","query":"What does the facilities team note in the holiday list say?","outcome":"success"}

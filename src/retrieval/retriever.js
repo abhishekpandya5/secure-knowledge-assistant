@@ -11,7 +11,48 @@ const VECTOR_STORE_PATH = path.join(
 
 const DEFAULT_TOP_K = 5;
 
-// Read the saved document vectors.
+const STOP_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "is",
+  "are",
+  "was",
+  "were",
+  "do",
+  "does",
+  "did",
+  "how",
+  "what",
+  "when",
+  "where",
+  "why",
+  "who",
+  "which",
+  "for",
+  "to",
+  "of",
+  "in",
+  "on",
+  "at",
+  "and",
+  "or",
+  "with",
+  "i",
+  "you",
+  "we",
+  "they",
+  "it",
+  "my",
+  "your",
+  "me",
+  "can",
+  "could",
+  "should",
+  "would",
+  "say"
+]);
+
 function loadVectorStore() {
   if (!fs.existsSync(VECTOR_STORE_PATH)) {
     throw new Error(
@@ -22,7 +63,6 @@ function loadVectorStore() {
   return JSON.parse(fs.readFileSync(VECTOR_STORE_PATH, "utf8"));
 }
 
-// Measure similarity between two embeddings.
 function cosineSimilarity(vectorA, vectorB) {
   if (vectorA.length !== vectorB.length) {
     throw new Error("Embedding dimensions do not match.");
@@ -45,7 +85,17 @@ function cosineSimilarity(vectorA, vectorB) {
   return dotProduct / (Math.sqrt(magnitudeA) * Math.sqrt(magnitudeB));
 }
 
-// Find the most relevant chunks the authenticated team can access.
+function normalizeWords(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 1 && !STOP_WORDS.has(word))
+    .map((word) =>
+      word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word
+    );
+}
+
 async function searchSimilarChunks(
   query,
   authenticatedTeam,
@@ -59,29 +109,60 @@ async function searchSimilarChunks(
     throw new Error("topK must be a positive integer.");
   }
 
-  // 1. Load all saved document chunks.
   const allRecords = loadVectorStore();
 
-  // 2. Apply access control BEFORE calculating similarity.
+  // Security: filter permissions before either retrieval method.
   const accessibleRecords = filterAccessibleRecords(
     allRecords,
     authenticatedTeam
   );
 
-  // 3. Convert the user's question into an embedding.
   const queryEmbedding = await generateEmbedding(query);
 
-  // 4. Compare the question with permitted document chunks.
-  const rankedRecords = accessibleRecords.map((record) => ({
-    ...record,
-    similarity: cosineSimilarity(queryEmbedding, record.embedding)
-  }));
+  // Semantic candidates.
+  const semanticResults = accessibleRecords
+    .map((record) => ({
+      ...record,
+      similarity: cosineSimilarity(queryEmbedding, record.embedding)
+    }))
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, topK);
 
-  // 5. Sort from most relevant to least relevant.
-  rankedRecords.sort((a, b) => b.similarity - a.similarity);
+  // Lexical candidates: match exact words in titles, headings and content.
+  const queryWords = new Set(normalizeWords(query));
 
-  // 6. Return only the top results, without their embeddings.
-  return rankedRecords.slice(0, topK).map((record) => {
+  const lexicalResults = accessibleRecords
+    .map((record) => {
+      const searchableText = [
+        record.title,
+        record.heading,
+        record.content
+      ].join(" ");
+      const documentWords = new Set(normalizeWords(searchableText));
+      const matches = [...queryWords].filter((word) => documentWords.has(word));
+
+      return {
+        ...record,
+        similarity: cosineSimilarity(queryEmbedding, record.embedding),
+        keywordScore: queryWords.size ? matches.length / queryWords.size : 0
+      };
+    })
+    .filter((record) => record.keywordScore > 0)
+    .sort((a, b) => b.keywordScore - a.keywordScore)
+    .slice(0, topK);
+
+  // Combine both result sets without duplicating chunks.
+  const combinedResults = new Map();
+
+  for (const record of [...semanticResults, ...lexicalResults]) {
+    const key = record.chunkId || record.sectionId;
+
+    if (key && !combinedResults.has(key)) {
+      combinedResults.set(key, record);
+    }
+  }
+
+  return [...combinedResults.values()].map((record) => {
     const { embedding, ...result } = record;
     return result;
   });
