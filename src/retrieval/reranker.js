@@ -72,7 +72,9 @@ function rerankResults(query, results) {
         `${result.title || ""} ${result.heading || ""} ${result.content}`
       );
 
-      const rerankScore = 0.7 * result.similarity + 0.3 * keywordScore;
+      // Keyword overlap gets more weight so exact topic terms (e.g. "facilities")
+      // can lift the right section above semantically similar but off-topic ones.
+      const rerankScore = 0.6 * result.similarity + 0.4 * keywordScore;
 
       return {
         ...result,
