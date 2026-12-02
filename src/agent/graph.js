@@ -28,7 +28,13 @@ function createAgentGraph(nodes) {
   workflow.addConditionalEdges(
     "assess",
     (state) => {
-      if (!state.isRelevant && state.retryCount < 1) {
+      if (
+        !state.isRelevant &&
+        state.retryCount === 1 &&
+        state.searchQuery?.trim() &&
+        state.searchQuery.trim().toLowerCase() !==
+          state.question.trim().toLowerCase()
+      ) {
         return "retrieve";
       }
 
