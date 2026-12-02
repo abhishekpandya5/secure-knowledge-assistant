@@ -19,6 +19,70 @@ const { getDocumentSection } = require("./tools/get-document-section");
 const { listSources } = require("./tools/list-sources");
 const { getTeamForApiKey } = require("../api/middleware/auth.middleware");
 
+const { logAudit } = require("../utils/logger");
+
+async function runAuditedTool({
+  team,
+  tool,
+  query,
+  execute,
+  outcomeFor = () => "success"
+}) {
+  let result;
+  let outcome;
+
+  try {
+    result = await execute();
+    outcome = outcomeFor(result);
+  } catch (error) {
+    outcome = "error";
+  }
+
+  // Record the operation without logging document content.
+  try {
+    logAudit({
+      team,
+      tool,
+      query,
+      outcome
+    });
+  } catch (error) {
+    console.error("MCP audit logging failed.");
+
+    return {
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: "Unable to process tool request."
+        }
+      ]
+    };
+  }
+
+  if (outcome === "error") {
+    return {
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: "Unable to process tool request."
+        }
+      ]
+    };
+  }
+
+  return {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify(result, null, 2)
+      }
+    ],
+    structuredContent: result
+  };
+}
+
 function createMcpServer(getAuthenticatedTeam) {
   if (typeof getAuthenticatedTeam !== "function") {
     throw new Error("A trusted team provider is required.");
@@ -41,30 +105,21 @@ function createMcpServer(getAuthenticatedTeam) {
       }
     },
     async ({ query, limit }) => {
-      try {
-        const authenticatedTeam = getAuthenticatedTeam();
+      const authenticatedTeam = getAuthenticatedTeam();
 
-        const result = await searchKnowledge({
-          query,
-          authenticatedTeam,
-          limit: limit || 5
-        });
-
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(result, null, 2)
-            }
-          ],
-          structuredContent: result
-        };
-      } catch (error) {
-        return {
-          isError: true,
-          content: [{ type: "text", text: error.message }]
-        };
-      }
+      return runAuditedTool({
+        team: authenticatedTeam,
+        tool: "search_knowledge",
+        query,
+        execute: () =>
+          searchKnowledge({
+            query,
+            authenticatedTeam,
+            limit: limit || 5
+          }),
+        outcomeFor: (result) =>
+          result.results.length > 0 ? "success" : "not_found"
+      });
     }
   );
 
@@ -79,29 +134,19 @@ function createMcpServer(getAuthenticatedTeam) {
       }
     },
     async ({ sectionId }) => {
-      try {
-        const authenticatedTeam = getAuthenticatedTeam();
+      const authenticatedTeam = getAuthenticatedTeam();
 
-        const result = getDocumentSection({
-          sectionId,
-          authenticatedTeam
-        });
-
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(result, null, 2)
-            }
-          ],
-          structuredContent: result
-        };
-      } catch (error) {
-        return {
-          isError: true,
-          content: [{ type: "text", text: error.message }]
-        };
-      }
+      return runAuditedTool({
+        team: authenticatedTeam,
+        tool: "get_document_section",
+        query: sectionId,
+        execute: () =>
+          getDocumentSection({
+            sectionId,
+            authenticatedTeam
+          }),
+        outcomeFor: (result) => (result.found ? "success" : "not_found")
+      });
     }
   );
 
@@ -114,26 +159,17 @@ function createMcpServer(getAuthenticatedTeam) {
       inputSchema: {}
     },
     async () => {
-      try {
-        const authenticatedTeam = getAuthenticatedTeam();
+      const authenticatedTeam = getAuthenticatedTeam();
 
-        const result = listSources({ authenticatedTeam });
-
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(result, null, 2)
-            }
-          ],
-          structuredContent: result
-        };
-      } catch (error) {
-        return {
-          isError: true,
-          content: [{ type: "text", text: error.message }]
-        };
-      }
+      return runAuditedTool({
+        team: authenticatedTeam,
+        tool: "list_sources",
+        query: "",
+        execute: () =>
+          listSources({
+            authenticatedTeam
+          })
+      });
     }
   );
 
@@ -154,6 +190,17 @@ async function startServer() {
   const authenticatedTeam = getTeamForApiKey(providedKey);
 
   if (!authenticatedTeam) {
+    try {
+      logAudit({
+        team: "unknown",
+        tool: "mcp_startup",
+        query: "[unauthenticated request]",
+        outcome: providedKey ? "invalid_api_key" : "missing_api_key"
+      });
+    } catch (error) {
+      console.error("MCP authentication audit logging failed.");
+    }
+
     throw new Error("Unauthorized. Missing or invalid API key.");
   }
 

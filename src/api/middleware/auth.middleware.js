@@ -1,5 +1,7 @@
 const crypto = require("crypto");
 
+const { logAudit } = require("../../utils/logger");
+
 // Validate an API key and return its associated team.
 // This function can be used by both Express and MCP.
 function getTeamForApiKey(providedKey) {
@@ -41,11 +43,42 @@ function getTeamForApiKey(providedKey) {
   return matchedKey ? matchedKey.team : null;
 }
 
+function logAuthenticationFailure(req, outcome) {
+  let tool = "authentication";
+
+  if (req.baseUrl === "/ask") {
+    tool = "ask";
+  } else if (req.baseUrl === "/mcp") {
+    const requestedTool = req.body?.params?.name;
+
+    const allowedTools = [
+      "search_knowledge",
+      "get_document_section",
+      "list_sources"
+    ];
+
+    tool = allowedTools.includes(requestedTool) ? requestedTool : "mcp";
+  }
+
+  try {
+    logAudit({
+      team: "unknown",
+      tool,
+      query: "[unauthenticated request]",
+      outcome
+    });
+  } catch (error) {
+    console.error("Authentication audit logging failed.");
+  }
+}
+
 // Express middleware for HTTP API authentication.
 function authenticateApiKey(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    logAuthenticationFailure(req, "missing_api_key");
+
     return res.status(401).json({
       error: "Unauthorized. API key is missing."
     });
@@ -56,6 +89,8 @@ function authenticateApiKey(req, res, next) {
   const authenticatedTeam = getTeamForApiKey(providedKey);
 
   if (!authenticatedTeam) {
+    logAuthenticationFailure(req, "invalid_api_key");
+
     return res.status(401).json({
       error: "Unauthorized. Invalid API key."
     });

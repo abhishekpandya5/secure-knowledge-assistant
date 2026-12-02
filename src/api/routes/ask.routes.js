@@ -17,24 +17,24 @@ const agent = createAgentGraph({
 
 router.post("/", authenticateApiKey, async (req, res) => {
   const team = req.user.team;
-  const { question } = req.body;
+  const question = req.body?.question;
 
-  if (typeof question !== "string" || !question.trim()) {
-    logAudit({
-      team,
-      tool: "ask",
-      query: "[invalid or missing question]",
-      outcome: "invalid_request"
-    });
-
-    return res.status(400).json({
-      error: "Please provide a valid question."
-    });
-  }
-
-  const cleanQuestion = question.trim();
+  const cleanQuestion = typeof question === "string" ? question.trim() : "";
 
   try {
+    if (!cleanQuestion) {
+      logAudit({
+        team,
+        tool: "ask",
+        query: "[invalid or missing question]",
+        outcome: "invalid_request"
+      });
+
+      return res.status(400).json({
+        error: "Please provide a valid question."
+      });
+    }
+
     const result = await agent.invoke({
       question: cleanQuestion,
       authenticatedTeam: team,
@@ -42,18 +42,11 @@ router.post("/", authenticateApiKey, async (req, res) => {
       retryCount: 0
     });
 
-    // console.log("\n--- Agent Debug ---");
-    // console.log("Team:", team);
-    // console.log("Relevant:", result.isRelevant);
-    // console.log("Retrieved results:", result.results?.length || 0);
-    // console.log("Answer:", result.answer);
-    // console.log("-------------------\n");
-
     logAudit({
       team,
       tool: "ask",
       query: cleanQuestion,
-      outcome: "success"
+      outcome: result.answer === "I don't know." ? "refused" : "success"
     });
 
     return res.json({
@@ -62,14 +55,18 @@ router.post("/", authenticateApiKey, async (req, res) => {
       answer: result.answer
     });
   } catch (error) {
-    logAudit({
-      team,
-      tool: "ask",
-      query: cleanQuestion,
-      outcome: "error"
-    });
+    try {
+      logAudit({
+        team,
+        tool: "ask",
+        query: cleanQuestion || "[invalid or missing question]",
+        outcome: "error"
+      });
+    } catch (auditError) {
+      console.error("API audit logging failed.");
+    }
 
-    console.error("Agent request failed:", error.message);
+    console.error("Agent request failed.");
 
     return res.status(500).json({
       error: "Unable to process your question at this time."
