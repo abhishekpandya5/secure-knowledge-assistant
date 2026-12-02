@@ -1,3 +1,5 @@
+const { sanitizeEvidence } = require("../../agent/evidence");
+
 const { searchSimilarChunks } = require("../../retrieval/retriever");
 
 const { rerankResults } = require("../../retrieval/reranker");
@@ -32,7 +34,7 @@ async function searchKnowledge({ query, authenticatedTeam, limit = 5 }) {
       title: result.title,
       team: result.team,
       heading: result.heading,
-      content: result.content,
+      content: sanitizeEvidence(result.content),
       sourceFile: result.sourceFile,
       startLine: result.startLine,
       endLine: result.endLine,

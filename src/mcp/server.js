@@ -17,6 +17,7 @@ const { z } = require("zod");
 const { searchKnowledge } = require("./tools/search-knowledge");
 const { getDocumentSection } = require("./tools/get-document-section");
 const { listSources } = require("./tools/list-sources");
+const { getTeamForApiKey } = require("../api/middleware/auth.middleware");
 
 function createMcpServer(getAuthenticatedTeam) {
   if (typeof getAuthenticatedTeam !== "function") {
@@ -140,14 +141,20 @@ function createMcpServer(getAuthenticatedTeam) {
 }
 
 async function startServer() {
-  // Local development identity only.
-  // In production, the authenticated API supplies the team.
-  const authenticatedTeam = process.env.AUTHENTICATED_TEAM;
+  // Load server-side API key configuration.
+  require("dotenv").config({
+    path: require("path").resolve(__dirname, "../../.env"),
+    quiet: true
+  });
+
+  // Credential supplied by the MCP client.
+  const providedKey = process.env.MCP_API_KEY;
+
+  // Determine the team from the verified API key.
+  const authenticatedTeam = getTeamForApiKey(providedKey);
 
   if (!authenticatedTeam) {
-    throw new Error(
-      "Set AUTHENTICATED_TEAM to hr, finance, or all before starting the MCP server."
-    );
+    throw new Error("Unauthorized. Missing or invalid API key.");
   }
 
   const server = createMcpServer(() => authenticatedTeam);
@@ -155,7 +162,6 @@ async function startServer() {
 
   await server.connect(transport);
 
-  // Do not use console.log here: stdout is reserved for MCP messages.
   console.error(
     `Secure Knowledge MCP server running for team: ${authenticatedTeam}`
   );

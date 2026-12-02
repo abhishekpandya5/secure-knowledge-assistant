@@ -1,15 +1,11 @@
 const crypto = require("crypto");
 
-function authenticateApiKey(req, res, next) {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      error: "Unauthorized. API key is missing."
-    });
+// Validate an API key and return its associated team.
+// This function can be used by both Express and MCP.
+function getTeamForApiKey(providedKey) {
+  if (typeof providedKey !== "string" || !providedKey) {
+    return null;
   }
-
-  const providedKey = authHeader.slice(7);
 
   const apiKeys = [
     {
@@ -26,30 +22,57 @@ function authenticateApiKey(req, res, next) {
     }
   ];
 
+  const providedBuffer = Buffer.from(providedKey);
+
   const matchedKey = apiKeys.find(({ key }) => {
-    if (!key || key.length !== providedKey.length) {
+    if (!key) {
       return false;
     }
 
-    return crypto.timingSafeEqual(Buffer.from(key), Buffer.from(providedKey));
+    const configuredBuffer = Buffer.from(key);
+
+    if (configuredBuffer.length !== providedBuffer.length) {
+      return false;
+    }
+
+    return crypto.timingSafeEqual(configuredBuffer, providedBuffer);
   });
 
-  if (!matchedKey) {
+  return matchedKey ? matchedKey.team : null;
+}
+
+// Express middleware for HTTP API authentication.
+function authenticateApiKey(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      error: "Unauthorized. API key is missing."
+    });
+  }
+
+  const providedKey = authHeader.slice(7);
+
+  const authenticatedTeam = getTeamForApiKey(providedKey);
+
+  if (!authenticatedTeam) {
     return res.status(401).json({
       error: "Unauthorized. Invalid API key."
     });
   }
 
-  // Team identity comes from the verified API key,
-  // never from the user's question or request body.
+  // Team identity comes only from the verified API key.
   req.user = {
-    team: matchedKey.team
+    team: authenticatedTeam
   };
 
   next();
 }
 
-module.exports = { authenticateApiKey };
+module.exports = {
+  authenticateApiKey,
+  getTeamForApiKey
+};
 
 /*
 What this code does

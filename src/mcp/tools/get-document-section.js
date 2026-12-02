@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 
+const { sanitizeEvidence } = require("../../agent/evidence");
+
 const { filterAccessibleRecords } = require("../../retrieval/access-control");
 
 const SECTIONS_PATH = path.join(
@@ -42,7 +44,7 @@ function getDocumentSection({ sectionId, authenticatedTeam }) {
       title: section.title,
       team: section.team,
       heading: section.heading,
-      content: section.content,
+      content: sanitizeEvidence(section.content),
       sourceFile: section.sourceFile,
       startLine: section.startLine,
       endLine: section.endLine,

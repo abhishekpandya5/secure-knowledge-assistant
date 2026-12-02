@@ -10,6 +10,13 @@
 
 const path = require("path");
 
+require("dotenv").config({
+  path: path.resolve(__dirname, "../../../.env"),
+  quiet: true
+});
+
+const { getTeamForApiKey } = require("../../api/middleware/auth.middleware");
+
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const {
   StdioClientTransport
@@ -24,6 +31,19 @@ async function retrieveNode(state) {
     throw new Error("Authenticated team is missing.");
   }
 
+  // Select the server-configured key for the authenticated team.
+  const teamApiKeys = {
+    hr: process.env.HR_API_KEY,
+    finance: process.env.FINANCE_API_KEY,
+    all: process.env.ALL_API_KEY
+  };
+
+  const apiKey = teamApiKeys[authenticatedTeam];
+
+  if (!apiKey || getTeamForApiKey(apiKey) !== authenticatedTeam) {
+    throw new Error("Invalid authentication configuration.");
+  }
+
   const client = new Client({
     name: "secure-knowledge-agent",
     version: "1.0.0"
@@ -36,7 +56,7 @@ async function retrieveNode(state) {
     args: [serverPath],
     env: {
       ...process.env,
-      AUTHENTICATED_TEAM: authenticatedTeam
+      MCP_API_KEY: apiKey
     }
   });
 
