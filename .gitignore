@@ -1,2 +1,31 @@
 node_modules/
+
+# Local configuration and credentials
 .env
+.env.*
+*.env
+.envrc
+.aws/
+.ssh/
+.netrc
+.npmrc
+credentials/
+secrets/
+credentials.json
+secrets.json
+api-keys.json
+api_keys.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Keep audit logs local
+/logs/*.log
+
+# Keep only milestone evaluation reports in Git
+/evaluation/results/**/*.json
+!/evaluation/results/baseline-current.json
+!/evaluation/results/run.json
+!/evaluation/results/evidence-final.json
+!/evaluation/results/final-evaluation.json
