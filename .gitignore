@@ -1,31 +1,26 @@
+# Dependencies
 node_modules/
 
-# Local configuration and credentials
+# Environment variables and credentials
 .env
-.env.*
-*.env
-.envrc
-.aws/
-.ssh/
-.netrc
-.npmrc
-credentials/
-secrets/
-credentials.json
-secrets.json
-api-keys.json
-api_keys.json
-*.pem
+.env.local
+.env.development
+.env.production
 *.key
-*.p12
-*.pfx
+*.pem
+.npmrc
 
-# Keep audit logs local
-/logs/*.log
+# Audit logs
+logs/
 
-# Keep only milestone evaluation reports in Git
-/evaluation/results/**/*.json
-!/evaluation/results/baseline-current.json
-!/evaluation/results/run.json
-!/evaluation/results/evidence-final.json
-!/evaluation/results/final-evaluation.json
+# Editor settings
+.vscode/
+.idea/
+
+# Intermediate evaluation reports
+evaluation/results/after-current-changes.json
+evaluation/results/evidence-answer-trial.json
+evaluation/results/evidence-details.json
+evaluation/results/evidence-focused-v2.json
+evaluation/results/evidence-focused.json
+evaluation/results/grounded.json

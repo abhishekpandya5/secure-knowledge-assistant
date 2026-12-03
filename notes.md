@@ -226,3 +226,52 @@ We'll now implement the MCP layer:
 1. search_knowledge — search relevant, accessible document chunks.
 2. get_document_section — retrieve a particular section while enforcing team access.
 3. list_sources — list only sources the authenticated team is allowed to see.
+
+===================================================
+
+
+
+Step 4.9 — Understand the Dockerfile
+Instruction	Purpose
+FROM	Provides Node.js and the underlying Linux environment
+WORKDIR	Creates the working directory inside the container
+COPY	Copies required project files into the image
+RUN	Executes commands while building the image
+USER	Runs the application without root privileges
+EXPOSE	Documents the application port
+CMD	Defines the command that starts our application
+
+=======================================================================
+
+Step 4.15 — Understand the configuration
+Configuration	Purpose
+services	Defines our containers
+image	Specifies a prebuilt Docker image
+build	Builds our application using the Dockerfile
+env_file	Loads existing API keys at runtime
+environment	Configures container-specific variables
+ports	Makes the application accessible from the host
+volumes	Preserves downloaded models and audit logs
+healthcheck	Checks whether Ollama is ready
+depends_on	Controls container startup order
+init: true	Helps manage child processes, including our MCP subprocesses
+
+=============================================================================
+
+Step 1 — Core AI implementation
+
+Step 2 — Authentication and MCP security
+
+Step 3 — Audit logging
+
+Step 4 — Docker packaging
+
+Step 5 — Claude integration
+
+Step 6 — Remaining security tests
+
+Step 7 — Final evaluation and accuracy report
+
+Step 8 — README and architecture diagram
+
+Step 9 — Demonstration recording and submission

@@ -3,7 +3,7 @@ const { z } = require("zod");
 const { sanitizeEvidence } = require("../evidence");
 
 const model = new ChatOllama({
-  baseUrl: "http://localhost:11434",
+  baseUrl: process.env.OLLAMA_BASE_URL || "http://localhost:11434",
   model: "qwen2.5:3b",
   temperature: 0
 }).withStructuredOutput(z.object({
