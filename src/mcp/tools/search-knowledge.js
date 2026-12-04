@@ -4,6 +4,8 @@ const { searchSimilarChunks } = require("../../retrieval/retriever");
 
 const { rerankResults } = require("../../retrieval/reranker");
 
+const MIN_RELEVANCE_SCORE = 0.61;
+
 /**
  * Searches company knowledge using the authenticated user's permissions.
  *
@@ -25,6 +27,18 @@ async function searchKnowledge({ query, authenticatedTeam, limit = 5 }) {
 
   // Rerank all candidates using semantic and keyword relevance.
   const rerankedResults = rerankResults(query, candidates);
+
+  // Return no results when the best match has insufficient relevance.
+  if (
+    rerankedResults.length === 0 ||
+    rerankedResults[0].rerankScore < MIN_RELEVANCE_SCORE
+  ) {
+    return {
+      query,
+      results: [],
+      message: "No relevant results found."
+    };
+  }
 
   // Return only the requested number of results.
   return {
