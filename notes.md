@@ -275,3 +275,24 @@ Step 7 — Final evaluation and accuracy report
 Step 8 — README and architecture diagram
 
 Step 9 — Demonstration recording and submission
+
+======================================================
+
+Important Docker commands to understand
+
+Command	                           Purpose
+
+sudo docker compose up -d	         Start the services in the background
+sudo docker compose up -d --build	Rebuild and start the services
+sudo docker compose ps	            Check running containers
+sudo docker compose ps -a	         Check all containers
+sudo docker compose logs -f app	   View live application logs
+sudo docker compose stop	         Stop the containers
+sudo docker compose down	         Remove containers and project networks
+
+Avoid using docker compose down -v unnecessarily because it would also remove our model storage and audit log volumes.
+
+What to explain?
+
+You can explain it like this:
+I have containerized the Secure Knowledge Assistant using Docker Compose. The application runs in a Node.js container, while Ollama runs in a separate container for local AI inference. A dedicated initialization container ensures that all required AI models are available before starting the application. The application communicates with Ollama through Docker's internal network.

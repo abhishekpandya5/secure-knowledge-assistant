@@ -3,10 +3,16 @@ const { mock, test } = require("node:test");
 const { ChatOllama } = require("@langchain/ollama");
 
 const invoke = mock.fn();
-const assess = mock.fn(async () => ({ parsed: { isRelevant: true } }));
-const structuredOutput = mock.method(ChatOllama.prototype, "withStructuredOutput", (schema) => ({
-  invoke: schema.shape.isRelevant ? assess : invoke
+const assess = mock.fn(async () => ({
+  parsed: { isRelevant: true, improvedQuery: "" }
 }));
+const structuredOutput = mock.method(
+  ChatOllama.prototype,
+  "withStructuredOutput",
+  (schema) => ({
+    invoke: schema.shape.isRelevant ? assess : invoke
+  })
+);
 const { answerNode } = require("../src/agent/nodes/answer");
 const { assessNode } = require("../src/agent/nodes/assess");
 structuredOutput.mock.restore();
@@ -39,36 +45,55 @@ const graph = createAgentGraph({
 test("keeps the cited sections selected by the answer model", async () => {
   invoke.mock.mockImplementation(async () => ({
     parsed: {
-      answer: "Report the laptop within 1 hour and the accident within 24 hours.",
-      sourceIds: [1, 2, 1]
+      facts: [
+        {
+          text: "Report the laptop within 1 hour.",
+          sourceIds: [1]
+        },
+        {
+          text: "Report the accident within 24 hours.",
+          sourceIds: [2]
+        }
+      ]
     }
   }));
 
   const { answer } = await graph.invoke({
-    question: "How long do I have to report a lost laptop and an accident?"
+    question: "How long do I have to report a lost laptop and an accident?",
+    isRelevant: true
   });
 
-  assert.equal(answer, [
-    "Report the laptop within 1 hour and the accident within 24 hours.",
-    "",
-    "[Source: Employee Handbook 2026, Section: 11.3 Lost or Stolen Devices, Lines: 384-387]",
-    "[Source: Employee Handbook 2026, Section: 10.6 Reporting Accidents and Near Misses, Lines: 354-357]"
-  ].join("\n"));
+  assert.match(answer, /within 1 hour/);
+  assert.match(answer, /within 24 hours/);
+  assert.match(answer, /11\.3 Lost or Stolen Devices/);
+  assert.match(answer, /10\.6 Reporting Accidents and Near Misses/);
   const messages = invoke.mock.calls.at(-1).arguments[0];
-  assert.deepEqual(JSON.parse(messages[1][1]).sources.map((source) => source.id), [1, 2]);
+  assert.deepEqual(
+    JSON.parse(messages[1][1]).sources.map((source) => source.id),
+    [1, 2]
+  );
 });
 
 test("refuses when the model reports no support or returns an invalid citation", async () => {
   for (const parsed of [
-    { answer: "", sourceIds: [] },
-    { answer: "The supplied documents do not mention a dress code.", sourceIds: [] },
-    { answer: "The dress code is not mentioned in the provided documents.", sourceIds: [1] },
-    { answer: "Wear business casual.", sourceIds: [3] },
-    { answer: "Wear business casual. [Source: Invented]", sourceIds: [1] },
+    { facts: [] },
+    {
+      facts: [
+        {
+          text: "The supplied documents do not mention a dress code.",
+          sourceIds: [1]
+        }
+      ]
+    },
+    { facts: [{ text: "Wear business casual.", sourceIds: [3] }] },
+    { facts: [{ text: "Wear business casual. [Source: Invented]", sourceIds: [1] }] },
     null
   ]) {
     invoke.mock.mockImplementation(async () => ({ parsed }));
-    const { answer } = await graph.invoke({ question: "What is the dress code?" });
+    const { answer } = await graph.invoke({
+      question: "What is the dress code?",
+      isRelevant: true
+    });
     assert.equal(answer, "I don't know.");
   }
 });
