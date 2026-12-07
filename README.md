@@ -612,29 +612,6 @@ Functional evaluation measures retrieval, grounded answers, citations and refusa
 
 Manual checks A1–A6 and MCP scope tests are described in Section 7. Passing the functional evaluation does not demonstrate resistance to every attack or misconfiguration.
 
-## 14. Known limitations
-
-- Small local LLMs may produce incomplete answers or incorrect relevance decisions.
-- Some otherwise correct answers include unnecessary information beyond the minimum needed to answer the question.
-- Retrieved evidence may occasionally include passages that are not directly relevant to the user question.
-- The relevance threshold improves retrieval quality but does not reject every irrelevant query.
-- The threshold was calibrated against the existing evaluation dataset and has not been independently validated on a larger unseen dataset.
-- Pattern-based functional evaluation does not replace comprehensive human review.
-- Local CPU inference can be slow; Docker smoke tests reported response times between roughly 11 and 66 seconds per question.
-- Pattern-based prompt-injection protection is not comprehensive; passing the supplied functional evaluation does not prove security against every attack.
-- Claude's final response wording is controlled by Claude rather than the MCP server.
-- Several security controls (HTTP MCP auth timing, revoked keys, section lookup timing parity) were not fully reverified in the final submission run.
-- The application is intended as a local assessment implementation, not a publicly exposed production deployment.
-
-## 15. Future improvements
-
-- Web-based chat interface.
-- Stronger evidence relevance classification.
-- More comprehensive automated security testing.
-- Production-grade vector database.
-- Centralized credential and audit management.
-- Improved evaluation coverage and response performance.
-
 ## Conclusion
 
 The Secure Knowledge Assistant demonstrates a role-aware RAG architecture combining document retrieval, agent orchestration, MCP interoperability, local language models, source citations, access control and containerized deployment.
