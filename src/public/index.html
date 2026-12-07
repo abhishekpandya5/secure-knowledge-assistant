@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>Secure Knowledge Assistant</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="header-text">
+          <h1>Secure Knowledge Assistant</h1>
+          <p class="subtitle">Internal Company Knowledge Portal</p>
+        </div>
+        <div
+          id="health-indicator"
+          class="health-indicator health-unknown"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="health-dot" aria-hidden="true"></span>
+          <span id="health-label">Checking service…</span>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section
+          id="auth-panel"
+          class="panel card auth-panel"
+          aria-labelledby="auth-heading"
+        >
+          <h2 id="auth-heading">Connect with API key</h2>
+          <p class="auth-help">
+            Enter the API key issued for your team. Credentials stay in memory
+            for this browser tab only and are cleared when you log out.
+          </p>
+          <form id="auth-form" autocomplete="off">
+            <label class="field-label" for="api-key-input">API key</label>
+            <input
+              id="api-key-input"
+              name="apiKey"
+              type="password"
+              class="text-input"
+              placeholder="Paste your Bearer API key"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p id="auth-error" class="form-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary" id="connect-btn">
+              Connect
+            </button>
+          </form>
+        </section>
+
+        <section
+          id="chat-panel"
+          class="panel card chat-panel"
+          hidden
+          aria-labelledby="chat-heading"
+        >
+          <div class="chat-toolbar">
+            <div class="team-badge">
+              <span class="team-label">Authenticated team</span>
+              <span id="team-value" class="team-value">—</span>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-ghost" id="clear-chat-btn">
+                Clear chat
+              </button>
+              <button type="button" class="btn btn-ghost" id="logout-btn">
+                Logout
+              </button>
+            </div>
+          </div>
+
+          <h2 id="chat-heading" class="visually-hidden">Chat</h2>
+
+          <div id="messages" class="messages" role="log" aria-live="polite"></div>
+
+          <div class="suggestions">
+            <p class="suggestions-label">Suggested questions</p>
+            <div class="suggestion-list" id="suggestion-list"></div>
+          </div>
+
+          <form id="ask-form" class="ask-form">
+            <label class="visually-hidden" for="question-input"
+              >Your question</label
+            >
+            <textarea
+              id="question-input"
+              class="text-input question-input"
+              rows="2"
+              placeholder="Ask a question about company policies…"
+              required
+            ></textarea>
+            <div class="ask-actions">
+              <span id="elapsed" class="elapsed" aria-live="polite"></span>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                id="send-btn"
+              >
+                Send
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>RAG</span>
+        <span class="footer-sep">·</span>
+        <span>LangGraph</span>
+        <span class="footer-sep">·</span>
+        <span>MCP</span>
+        <span class="footer-sep">·</span>
+        <span>Ollama</span>
+      </footer>
+    </div>
+
+    <template id="message-template">
+      <article class="message">
+        <div class="message-meta"></div>
+        <div class="message-body"></div>
+        <ul class="citation-list" hidden></ul>
+      </article>
+    </template>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

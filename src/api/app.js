@@ -1,5 +1,7 @@
 require("dotenv").config();
 
+const path = require("path");
+
 const express = require("express");
 const askRoutes = require("./routes/ask.routes");
 
@@ -20,6 +22,13 @@ app.get("/health", (req, res) => {
   res.json({
     status: "healthy",
     service: "Secure Knowledge Assistant API"
+  });
+});
+
+// Authenticated identity for the web UI (team comes from the verified API key).
+app.get("/api/identity", authenticateApiKey, (req, res) => {
+  res.json({
+    team: req.user.team
   });
 });
 
@@ -80,6 +89,15 @@ app.all("/mcp", (req, res) => {
     id: null
   });
 });
+
+const publicDir = path.join(__dirname, "../public");
+
+app.use(
+  express.static(publicDir, {
+    index: "index.html",
+    fallthrough: true
+  })
+);
 
 const PORT = process.env.PORT || 3000;
 
