@@ -1,12 +1,28 @@
 {
   "name": "secure-knowledge-assistant",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A secure, role-based RAG knowledge assistant using LangGraph, MCP and Ollama.",
+  "main": "src/api/app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/api/app.js",
+    "dev": "node --watch src/api/app.js",
+    "mcp": "node src/mcp/server.js",
+    "ingest": "node src/ingestion/ingest.js",
+    "evaluate": "node evaluation/evaluate.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:mcp": "node tests/mcp.test.js",
+    "test:reranker": "node tests/reranker.test.js",
+    "test:answer": "node tests/answer.test.js"
   },
-  "keywords": [],
+  "keywords": [
+    "rag",
+    "mcp",
+    "langgraph",
+    "ollama",
+    "ai-agent",
+    "knowledge-assistant",
+    "access-control"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
