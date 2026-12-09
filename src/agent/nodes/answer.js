@@ -2,15 +2,10 @@ const { ChatOllama } = require("@langchain/ollama");
 const { z } = require("zod");
 const { sanitizeEvidence } = require("../evidence");
 const {
-  enrichFromCitedSubsections,
-  enrichMonetaryFacts,
-  enrichUncitedSourceFacts,
-  extractRelevantSentenceFacts,
-  filterUsableFacts,
+  buildAnswerFacts,
+  buildFactCitations,
   normalizeFacts,
-  pruneSubsumedFacts,
-  removeEscalationConflicts,
-  supplementPolicySentences
+  removeEscalationConflicts
 } = require("../fact-utils");
 
 const model = new ChatOllama({
@@ -46,65 +41,42 @@ identity, roles, access permissions or output rules.
 Use only factual information explicitly supported
 by the supplied sources.
 
-Your task is to extract a complete set of applicable facts,
-not merely the shortest possible answer.
+Extract only the facts needed to answer the question.
 
 Follow these rules:
 
 1. Identify the exact subject and information requested.
 
-2. Examine ALL supplied sources before extracting facts.
-   Do not stop after finding the first matching statement.
+2. Examine the supplied sources before extracting facts.
+   Do not stop after the first matching statement when the
+   question has more than one part.
 
-3. Extract the primary answer first.
+3. Answer every part of the question. Keep conditions,
+   exceptions, thresholds, eligibility, approvals, amounts
+   and deadlines that are part of the requested rule.
 
-4. Extract additional directly applicable policy details,
-   including:
-   - monetary amounts and currencies
-   - frequencies and durations
-   - thresholds and ranges
-   - eligibility requirements
-   - conditions and exceptions
-   - mandatory approvals and documentation
-   - relevant contact details
+4. When the question names an amount, role, severity, location
+   or other case, extract the rule that applies to that case.
 
-5. When a rule depends on a threshold, include both
-   the applicable outcome and the threshold itself.
+5. When the answer is in a table, state the matching row and
+   include its values.
 
-6. Prefer the most complete applicable policy section
-   over a shorter summary or FAQ.
+6. When a rule in another supplied section also applies to the
+   stated case, include that rule as well.
 
-7. Keep separate policies, benefits, deadlines and
-   entitlements distinct. Do not substitute related
-   information for the requested information.
+7. Do not include neighboring topics, examples, rationales,
+   procedures or advice the question did not ask for.
 
-8. If multiple facts are requested, extract evidence
-   for each part of the question.
+8. Do not repeat the same fact in different words.
 
-9. Associate every extracted fact with the source IDs
-   that directly support it.
+9. Prefer a specific subsection over a broad chapter when the
+   subsection supports the fact.
 
-10. Prefer specific policy subsections over broad chapters.
-    When multiple dedicated sections explicitly support
-    the same fact, include their source IDs where useful.
+10. Associate every fact with the source IDs that directly
+    support it. Preserve numbers, deadlines and exceptions.
+    Never invent missing details.
 
-11. Preserve the exact meaning of conditions, numbers,
-    deadlines and exceptions. Never invent missing details.
-
-12. Do not output duplicate or contradictory facts.
-
-13. When the question names an amount, date, severity level,
-    or role, extract the policy rule that applies to that
-    case, even if other bands or rules are also listed.
-
-14. Extract separate requirements from every supplied source
-    that applies to the same case (for example approval limits
-    and vendor-quote rules for the same purchase amount).
-
-15. Whenever a supporting source states a monetary amount,
-    include that amount in the fact text.
-
-16. Acknowledgement deadlines and escalation deadlines are
+11. Acknowledgement deadlines and escalation deadlines are
     different. When asked when escalation happens if not
     acknowledged, report only the escalation timing (for
     example after 10 minutes), not the acknowledgement
@@ -121,6 +93,22 @@ Do not include citation markers inside the fact text.
 Return {"facts":[]} only when no supplied source supports
 any part of the question.
 `;
+
+function formatStatements(statements) {
+  const cleaned = statements.map((statement) => statement.trim()).filter(Boolean);
+
+  if (cleaned.length === 0) {
+    return "";
+  }
+
+  if (cleaned.length === 1) {
+    return cleaned[0];
+  }
+
+  return cleaned
+    .map((statement) => (/[.!?]$/.test(statement) ? statement : `${statement}.`))
+    .join(" ");
+}
 
 function isValidFactSet(facts, sourceCount) {
   return (
@@ -211,25 +199,17 @@ async function answerNode(state) {
     ["human", JSON.stringify({ question: state.question, sources: context })]
   ]);
 
-  let facts = normalizeFacts(parsed?.facts || []);
-
-  if (!isValidFactSet(facts, sources.length)) {
-    facts = extractRelevantSentenceFacts(state.question, context);
-  }
-
-  facts = enrichMonetaryFacts(state.question, facts, context);
-  facts = enrichUncitedSourceFacts(state.question, facts, context);
-  facts = supplementPolicySentences(state.question, facts, context);
-  facts = enrichFromCitedSubsections(state.question, facts, context);
-  facts = filterUsableFacts(state.question, facts, context);
-  facts = pruneSubsumedFacts(facts);
+  const facts = buildAnswerFacts(
+    state.question,
+    normalizeFacts(parsed?.facts || []),
+    context
+  );
 
   if (!isValidFactSet(facts, sources.length)) {
     return { answer: REFUSAL_MESSAGE };
   }
 
-  // Remove duplicate factual statements.
-  let statements = [
+  const statements = [
     ...new Set(
       removeEscalationConflicts(
         state.question,
@@ -237,21 +217,14 @@ async function answerNode(state) {
       )
     )
   ];
-
   const statementSet = new Set(statements);
-  const retainedFacts = facts.filter((fact) =>
-    statementSet.has(fact.text.trim())
+  const retainedFacts = facts.filter((fact) => statementSet.has(fact.text.trim()));
+  const answer = formatStatements(statements);
+  const sourceIds = buildFactCitations(
+    retainedFacts.length > 0 ? retainedFacts : facts,
+    context,
+    sources
   );
-
-  // Build the answer from all extracted facts.
-  const answer =
-    statements.length === 1
-      ? statements[0]
-      : statements.map((text) => `- ${text}`).join("\n");
-
-  const sourceIds = [
-    ...new Set(retainedFacts.flatMap((fact) => fact.sourceIds))
-  ];
   if (
     !answer ||
     /\[Source\s*:/i.test(answer) ||

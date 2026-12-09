@@ -1,9 +1,3 @@
-/* Functional evaluation: official Parts A-D plus extra case R.
- * The answer key is evaluation-only and must never be indexed.
- * node evaluation/evaluate.js <label> [case IDs...]
- * node evaluation/evaluate.js --rescore <saved-report.json> <label> [case IDs...]
- * Automated pattern checks are a screening tool, not a semantic proof.
- */
 const fs = require("fs");
 const path = require("path");
 const root = path.resolve(__dirname, "..");
