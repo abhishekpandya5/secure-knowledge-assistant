@@ -10,17 +10,6 @@ node_modules/
 *.pem
 .npmrc
 
-# Audit logs
-logs/
-
 # Editor settings
 .vscode/
 .idea/
-
-# Intermediate evaluation reports
-evaluation/results/after-current-changes.json
-evaluation/results/evidence-answer-trial.json
-evaluation/results/evidence-details.json
-evaluation/results/evidence-focused-v2.json
-evaluation/results/evidence-focused.json
-evaluation/results/grounded.json
