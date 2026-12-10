@@ -18,13 +18,15 @@ services:
         condition: service_healthy
     environment:
       OLLAMA_HOST: "http://ollama:11434"
+      OLLAMA_ASSESS_MODEL: "${OLLAMA_ASSESS_MODEL:-qwen3:4b}"
+      OLLAMA_ANSWER_MODEL: "${OLLAMA_ANSWER_MODEL:-qwen2.5:7b}"
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         set -e
         ollama pull nomic-embed-text
-        ollama pull qwen3:4b
-        ollama pull qwen2.5:7b
+        ollama pull "$${OLLAMA_ASSESS_MODEL}"
+        ollama pull "$${OLLAMA_ANSWER_MODEL}"
         echo "All required models are ready."
 
   app:
@@ -37,8 +39,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
       OLLAMA_BASE_URL: "http://ollama:11434"
-      OLLAMA_ASSESS_MODEL: "qwen3:4b"
-      OLLAMA_ANSWER_MODEL: "qwen2.5:7b"
+      OLLAMA_ASSESS_MODEL: "${OLLAMA_ASSESS_MODEL:-qwen3:4b}"
+      OLLAMA_ANSWER_MODEL: "${OLLAMA_ANSWER_MODEL:-qwen2.5:7b}"
     ports:
       - "127.0.0.1:${HOST_PORT:-3000}:3000"
     volumes:
